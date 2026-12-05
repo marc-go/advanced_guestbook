@@ -19,7 +19,17 @@ class Database {
     }
 
     function getAll($table) {
-        $sql = "SELECT * FROM :table";
+        $tables = array_column($this->getTables(), "name");
+
+        if (!in_array($table, $tables, true)) {
+            $api->answer(500, [
+                "error" => "code_error",
+                "error_text" => "Someone wants to delete an item from a table that does not exists."
+            ]);
+            return false;
+        }
+        
+        $sql = "SELECT * FROM " . $table;
         $result = $this->dbCommand($sql, true, true, [
             ":table" => $table
         ]);

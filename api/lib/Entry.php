@@ -1,5 +1,5 @@
 <?php
-namespace Gb;
+namespace GB;
 
 use GB\Database;
 

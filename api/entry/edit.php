@@ -14,9 +14,18 @@ $api = new Core();
 $auth = new Auth();
 $entry = new Entry();
 
+if (!$auth->requireAuth()) {
+    return;
+}
+
 $input = $api->getInput();
 
 if (!isset($input["id"]) || !isset($input["name"]) || !isset($input["text"])) {
+    $api->errorTemplate("missing_fields");
+    return;
+}
+
+if (!is_numeric($input["id"]) || !is_string($input["name"]) || !is_string($input["text"])) {
     $api->errorTemplate("missing_fields");
     return;
 }
@@ -33,8 +42,8 @@ if (!$entry->checkEntry($id)) {
 }
 
 // Write edit
-$name = htmlspecialchars($input["name"]);
-$text = htmlspecialchars($input["text"]);
+$name = trim($input["name"]);
+$text = trim($input["text"]);
 
 if ($entry->editEntry($id, $name, $text)) {
     // Send success Message

@@ -15,6 +15,14 @@ $entries_lib = new Entry();
 // Get Entries
 $result = $entries_lib->getEntries(1);
 
+if (!$result) {
+    $api->answer(200, [
+        "entries" => [],
+        "empty" => true
+    ]);
+    return;
+}
+
 foreach($result as $row) {
     $entry_name = $row["name"];
     $entry_text = $row["text"];
