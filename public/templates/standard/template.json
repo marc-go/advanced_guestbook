@@ -55,5 +55,15 @@
             "pending_entries":"entries_pending.html",
             "blocked_entries":"entries_blocked.html"
         }
+    },
+
+    "admin_users":{
+        "name":"admin_users",
+        "dir_name":"admin_users",
+        "html_file":"users.html",
+        "css_files":[],
+        "completion_files":{
+            "users":"complete_users.html"
+        }
     }
 }

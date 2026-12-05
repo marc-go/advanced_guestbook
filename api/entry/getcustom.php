@@ -1,24 +1,28 @@
 <?php
-// Set internal to false so that the answer goes to the client
-if (!isset($internal)) {
-    $internal = false;
+if (!defined("API_DIR")) {
     define("API_DIR", "../");
 }
 
 // Load Main Library
-require_once API_DIR . "api.php";
+require_once API_DIR . "vendor/autoload.php";
 
-$api = new gbAPI(true, $internal);
+use GB\Core;
+use GB\Auth;
+use GB\Entry;
+
+$api = new Core();
+$auth = new Auth();
+$entry_lib = new Entry();
+
+if (!$auth->requireAuth()) {
+    return;
+}
 
 $input = $api->getInput();
 
-
 // Check given Status
 if (!isset($input["status"])) {
-    $api->answer(400, [
-        "error" => "missing_fields",
-        "error_text" => "Some fields are missing"
-    ], true);
+    $api->errorTemplate("missing_fields");
     return;
 }
 
@@ -32,11 +36,7 @@ if ($status !== 0 && $status !== 1 && $status !== 2) {
     return;
 }
 
-$command = "SELECT * FROM entries WHERE status = :status ORDER BY date DESC";
-
-$result = $api->dbCommand($command, true, true, [
-    ":status" => $status
-]);
+$result = $entry_lib->getEntries($status);
 
 if (!$result) {
     $api->answer(200, [

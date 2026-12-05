@@ -1,28 +1,19 @@
 <?php
-// Set internal to false so that the answer goes to the client
-if (!isset($internal)) {
-    $internal = false;
+if (!defined("API_DIR")) {
     define("API_DIR", "../");
 }
 
 // Load Main Library
-require_once API_DIR . "api.php";
+require_once API_DIR . "vendor/autoload.php";
 
-$api = new gbAPI(false, $internal);
+use GB\Core;
+use GB\Entry;
+
+$api = new Core();
+$entries_lib = new Entry();
 
 // Get Entries
-$command = "SELECT * FROM entries WHERE status = :status ORDER BY date DESC";
-$result = $api->dbCommand($command, true, true, [":status" => 1]);
-
-$entries = [];
-
-if (!$result) {
-    $api->answer(200, [
-        "entries" => [],
-        "empty" => true
-    ]);
-    return;
-}
+$result = $entries_lib->getEntries(1);
 
 foreach($result as $row) {
     $entry_name = $row["name"];

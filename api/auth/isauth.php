@@ -1,23 +1,26 @@
 <?php
-// Set internal to false so that the answer goes to the client
-if (!isset($internal)) {
-    $internal = false;
+if (!defined("API_DIR")) {
     define("API_DIR", "../");
 }
 
 // Load Main Library
-require_once API_DIR . "api.php";
-$api = new gbAPI(true, $internal);
+require_once API_DIR . "vendor/autoload.php";
 
-$auth = $api->checkAuth();
+use GB\Core;
+use GB\Auth;
+
+$api = new Core();
+$auth = new Auth();
+
+$is_auth = $auth->checkAuth();
 
 $lastError = $api->returnLastError();
 
 if ($lastError == NULL) {
-    if ($auth) {
+    if ($is_auth) {
         $api->answer(200, [
             "login" => true,
-            "username" => $api->username
+            "username" => $auth->username
         ]);
     }else{
         $api->answer(401, [

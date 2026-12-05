@@ -50,14 +50,11 @@ class APICall {
             return false;
         }
 
-        // Write input
-        $GLOBALS["API_INPUT"] = $data;
+        // Make API Call
+        require_once API_DIR . "apicall.php";
+        $call = new APICallHelper(API_DIR . $path, $data);
 
-        // Call API
-        require API_DIR . $path;
-        
-        // Get return from the API Library
-        $response = $api->getAnswer();
+        $response = $call->getResponse();
 
         if ($response["status"] !== 200) {
             $this->error = $response;

@@ -1,12 +1,14 @@
 <?php
-// Set internal to false so that the answer goes to the client
-if (!isset($internal)) {
-    $internal = false;
+if (!defined("API_DIR")) {
     define("API_DIR", "../");
 }
+
 // Load Main Library
-require_once API_DIR . "api.php";
-$api = new gbAPI(false, $internal);
+require_once API_DIR . "vendor/autoload.php";
+
+use GB\Core;
+
+$api = new Core();
 
 // Get Template
 $template = $api->getSetting("template");

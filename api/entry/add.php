@@ -1,29 +1,27 @@
 <?php
-// Set internal to false so that the answer goes to the client
-if (!isset($internal)) {
-    $internal = false;
+if (!defined("API_DIR")) {
     define("API_DIR", "../");
 }
 
 // Load Main Library
-require_once API_DIR . "api.php";
+require_once API_DIR . "vendor/autoload.php";
 
-$api = new gbAPI(false, $internal);
+use GB\Core;
+use GB\Entry;
+
+$api = new Core();
+$entries_lib = new Entry();
 
 $input = $api->getInput();
 
 if (!isset($input["name"]) || !isset($input["text"])) {
-    $api->answer(400, [
-        "error" => "missing_fields",
-        "error_text" => "Some fields are missing"
-    ], true);
+    $api->errorTemplate("missing_fields");
     return;
 }
 
 $name = htmlspecialchars($input["name"]);
 $text = htmlspecialchars($input["text"]);
 
-$date = date("Y-m-d H:i:s");
 $approve = $api->getSetting("approve_entries") == "true" ? true : false;
 
 if ($approve) {
@@ -34,12 +32,6 @@ if ($approve) {
 
 
 // Insert Into Database
-$command = "INSERT INTO entries (name, text, date, status) VALUES (:name, :text, :date, :status)";
-$api->dbCommand($command, false, true, [
-    ":name" => $name,
-    ":text" => $text,
-    ":date" => $date,
-    ":status" => $status
-]);
+$entries_lib->addEntry($name, $text, $status);
 
 $api->answer(200);

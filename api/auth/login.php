@@ -1,14 +1,16 @@
 <?php
-// Set internal to false so that the answer goes to the client
-if (!isset($internal)) {
-    $internal = false;
+if (!defined("API_DIR")) {
     define("API_DIR", "../");
 }
 
 // Load API Library
-require_once API_DIR . "api.php";
+require_once API_DIR . "vendor/autoload.php";
 
-$api = new gbAPI(false, $internal);
+use GB\Core;
+use GB\Auth;
+
+$api = new Core();
+$auth = new Auth();
 
 // Check Request Body
 $input = $api->getInput();
@@ -24,27 +26,27 @@ if (!isset($input["username"]) || !isset($input["password"])) {
 $username = $input["username"];
 $password = $input["password"];
 
-// Prepare SQL Command
-$command = "SELECT username, password FROM users WHERE username = :username";
-$args = [
-    ":username" => $username
-];
+// Check User and Password
+if ($auth->checkUserPasswd($username, $password)) {
+    // Generate Token
+    $token = $auth->generateCookieToken($username);
 
-// Execute SQL Command
-$result = $api->dbCommand($command, true, true, $args);
+    // Set Cookie
+    setcookie("auth_token", $token, [
+        "expires" => time() + 86400,
+        "path" => "/",
+        "domain" => "",
+        "secure" => true,
+        "httponly" => true,
+        "samesite" => "Strict"
+    ]);
 
-// Check Result
-if ($result && password_verify($password, $result[0]["password"])) {
-    // Login successful. Generate Auth Token
-    $token = $api->generateCookieToken($username);
-
-    // Set cookies
-    setcookie("auth_token", $token, time() + 86400, "/");
-
-    $api->answer(200);
+    $api->answer(200, [
+        "auth_token" => $token
+    ]);
 }else{
     $api->answer(401, [
-        "error" => "unauthorized",
-        "error_text" => "A user with this password does not exists."
+        "error" => "user_or_passwd_false",
+        "error_text" => "The username or the password are false."
     ], true);
 }

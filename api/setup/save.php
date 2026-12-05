@@ -1,28 +1,25 @@
 <?php
-// Set internal to false so that the answer goes to the client
-if (!isset($internal)) {
-    $internal = false;
+if (!defined("API_DIR")) {
     define("API_DIR", "../");
 }
 
 // Load Main Libary
-require_once API_DIR . "api.php";
+require_once API_DIR . "vendor/autoload.php";
 
-$api = new gbAPI(false, $internal);
+use GB\Core;
+
+$api = new Core();
 
 // Check Request body
 $input = $api->getInput();
 
 if (!isset($input["username"]) || !isset($input["password"]) || !isset($input["password_repeat"])) {
-    $api->answer(400, [
-        "error" => "missing_fields",
-        "error_text" => "Some fields are missing"
-    ]);
+    $api->errorTemplate("missing_fields");
     return;
 }
 
 // Check if application already configurated
-if (is_file(APP_PATH . "database.db")) {
+if (is_file(APP_PATH . ".env")) {
     $api->answer(503, [
         "error" => "already_configurated",
         "error_text" => "The application is already configurated."
