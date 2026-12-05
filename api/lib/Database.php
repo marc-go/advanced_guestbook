@@ -30,9 +30,7 @@ class Database {
         }
         
         $sql = "SELECT * FROM " . $table;
-        $result = $this->dbCommand($sql, true, true, [
-            ":table" => $table
-        ]);
+        $result = $this->dbCommand($sql, true, false);
 
         return $result;
     }
