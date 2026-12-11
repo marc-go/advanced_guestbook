@@ -12,6 +12,7 @@ class Core {
     private $config;
 
     public $lastError;
+    public $ip;
 
     function __construct() {
         if (!defined("APP_PATH")) {
@@ -26,6 +27,8 @@ class Core {
         }else{
             $this->internal = false;
         }
+
+        $this->ip = $_SERVER["REMOTE_ADDR"];
     }
 
     function getInput() {

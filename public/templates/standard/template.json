@@ -65,5 +65,13 @@
         "completion_files":{
             "users":"complete_users.html"
         }
+    },
+
+    "admin_settings":{
+        "name":"admin_settings",
+        "dir_name":"admin_settings",
+        "html_file":"settings.html",
+        "css_files":[],
+        "completion_files":{}
     }
 }

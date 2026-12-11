@@ -8,9 +8,21 @@ require_once API_DIR . "vendor/autoload.php";
 
 use GB\Core;
 use GB\Entry;
+use GB\RateLimiter;
 
 $api = new Core();
 $entries_lib = new Entry();
+$rate_limiter = new RateLimiter();
+
+$active = $api->getSetting("allow_new_entries") == "true" ? true : false;
+
+if (!$active) {
+    $api->answer(503, [
+        "error" => "new_entries_disabled",
+        "error_text" => "New entries are disabled."
+    ], true);
+    return;
+}
 
 $input = $api->getInput();
 
@@ -34,6 +46,17 @@ if ($approve) {
 }else{
     $status = 1;
 }
+
+// Rate Limiter
+if ($rate_limiter->getCounts("entry", $api->ip) >= $rate_limiter->entries_per_ip) {
+    $api->answer(429, [
+        "error" => "too_many_entries",
+        "error_text" => "Too many entries. Please try again later."
+    ], true);
+    return;
+}
+
+$rate_limiter->countUp("entry", $api->ip);
 
 
 // Insert Into Database

@@ -102,10 +102,13 @@
     <div class="layout">
         <aside class="sidebar" id="sidebar">
             <div class="sidebar-header">
-                <md-icon-button id="toggle" aria-label="Menü ein-/ausklappen">
+                <md-icon-button id="toggle">
                     <md-icon>menu</md-icon>
                 </md-icon-button>
                 <span class="md-typescale-body-large title">%appname%</span>
+                <md-icon-button id="logout" style="margin-left: 100px;">
+                    <md-icon>logout</md-icon>
+                </md-icon-button>
             </div>
 
             <md-list>
@@ -198,6 +201,16 @@
                 items.forEach(i => i.classList.remove('active'));
                 item.classList.add('active');
             });
+        });
+
+        document.getElementById("logout").addEventListener("click", async function() {
+            try {
+                await fetch("/api/auth/logout.php")
+            } catch (err) {
+                console.error("Logout error: " + err);
+                return;
+            }
+            window.location.reload();
         });
     </script>
     

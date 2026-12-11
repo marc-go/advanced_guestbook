@@ -28,7 +28,7 @@ class Database {
             ]);
             return false;
         }
-        
+
         $sql = "SELECT * FROM " . $table;
         $result = $this->dbCommand($sql, true, false);
 

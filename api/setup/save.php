@@ -74,18 +74,49 @@ $stmt->execute([":username" => $username, ":password" => $hash, ":owner" => 1]);
 
 
 // INSERT SETTINGS
-$command = "INSERT INTO settings (name, value) VALUES (:name, :value)";
+$command = "INSERT INTO settings (name, value, type, display_name) VALUES (:name, :value, :type, :dname)";
 
 $settings = [
-    "application_name" => "Guestbook",
-    "approve_entries" => "true",
-    "allow_new_entries" => "true",
-    "template" => "standard"
+    "application_name" => [
+        "display_name" => "Application Name",
+        "value" => "Guestbook",
+        "type" => "text"
+    ],
+
+    "approve_entries" => [
+        "display_name" => "Approve Entries",
+        "value" => "true",
+        "type" => "checkbox"
+    ],
+
+    "allow_new_entries" => [
+        "display_name" => "Allow new entries",
+        "value" => "true",
+        "type" => "checkbox",
+    ],
+
+    "template" => [
+        "display_name" => "Template",
+        "value" => "standard",
+        "type" => "select"
+    ],
+
+    "login_attempts_per_ip" => [
+        "display_name" => "Login attempts per ip",
+        "value" => 3,
+        "type" => "number"
+    ],
+
+    "entries_per_ip" => [
+        "display_name" => "Entries per ip",
+        "value" => 3,
+        "type" => "number"
+    ]
 ];
 
-foreach ($settings as $key => $value) {
+foreach ($settings as $key => $setting) {
     $stmt = $db->prepare($command);
-    $stmt->execute([":name" => $key, ":value" => $value]);
+    $stmt->execute([":name" => $key, ":value" => $setting["value"], ":type" => $setting["type"], ":dname" => $setting["display_name"]]);
 }
 
 // WRITE .env AND GENERATE SECRETS

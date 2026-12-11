@@ -14,7 +14,24 @@ CREATE TABLE IF NOT EXISTS "entries" (
 );
 
 CREATE TABLE IF NOT EXISTS "settings" (
-    "id"     INTEGER PRIMARY KEY AUTOINCREMENT,
-    "name"   TEXT NOT NULL,
-    "value"  TEXT NOT NULL
+    "id"           INTEGER PRIMARY KEY AUTOINCREMENT,
+    "name"         TEXT NOT NULL,
+    "value"        TEXT NOT NULL,
+    "type"         TEXT,
+    "display_name" TEXT
 );
+
+CREATE TABLE IF NOT EXISTS "rate_limits" (
+    "id"              INTEGER PRIMARY KEY AUTOINCREMENT,
+    "ip"              TEXT NOT NULL,
+    "login_attempts"  INTEGER NOT NULL,
+    "entry_attempts"  INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS "rate_limit_meta" (
+    "id"    INTEGER PRIMARY KEY AUTOINCREMENT,
+    "key"   TEXT NOT NULL,
+    "value" TEXT NOT NULL
+);
+
+INSERT INTO rate_limit_meta (key, value) VALUES('last_clean_up', '1970-01-01');
