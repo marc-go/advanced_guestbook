@@ -1,6 +1,6 @@
 <?php
-// Set debug to true
-$debug = true;
+// Set debug to false
+$debug = false;
 
 // Load Main Library
 require "../../main.php";

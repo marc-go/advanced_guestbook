@@ -54,4 +54,17 @@ class User {
 
         return true;
     }
+
+    function addUser($username, $passwd) {
+        $sql = "INSERT INTO users (username, password) VALUES(:user, :passwd)";
+
+        if (!$this->db->dbCommand($sql, false, true, [
+            ":user" => $username,
+            ":passwd" => $passwd
+        ])) {
+            return false;
+        }
+
+        return true;
+    }
 }

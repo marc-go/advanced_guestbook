@@ -1,6 +1,6 @@
 <?php
 // Debug setting
-$debug = true;
+$debug = false;
 
 // Load GB Libary
 require "main.php";

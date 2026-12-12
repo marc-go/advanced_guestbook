@@ -96,6 +96,27 @@
         #user_delete_button {
             --md-sys-color-primary: #e30;
         }
+
+        .msg {
+            position: fixed;
+            z-index: 9999;
+            display: flex;
+            bottom: -100%;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            align-items: center;
+            justify-content: center;
+            background-color: var(--md-sys-color-surface-container);
+            padding: 5px;
+            border-radius: 10pt;
+            transition: all 0.3s ease-in-out;
+        }
+
+        .msg > md-icon {
+            margin-right: 5px;
+            color: var(--active-menu-point-color);
+        }
     </style>
 </head>
 <body>
@@ -134,10 +155,17 @@
         <main class="content">
             <h1 class="md-typescale-display-large">%appname%</h1>
             <h3 class="md-typescale-display-medium">Users</h3>
+            <md-filled-tonal-button id="useradd_btn">Add User</md-filled-tonal-button><br><br>
             <md-list id="user_list">
                 %users%
             </md-list>
         </main>
+
+        <div class="msg" id="success_msg_container">
+            <md-icon>check</md-icon>
+            <p id="success_msg" class="md-typescale-body-large">Success! To apply some settings, you need reload the page.</p>
+            <md-text-button id="msg_close_btn">Close</md-text-button>
+        </div>
     </div>
 
 
@@ -158,7 +186,20 @@
         </form>
         <div slot="actions">
             <md-text-button form="delete_dialog_form">Close</md-text-button>
-            <md-filled-button id="entry_delete_button">Delete</md-filled-button>
+            <md-filled-button id="user_delete_button">Delete</md-filled-button>
+        </div>
+    </md-dialog>
+
+    <md-dialog id="useradd_dialog">
+        <div slot="headline">Add User</div>
+        <form slot="content" id="useradd_dialog_form" method="dialog">
+            <md-filled-text-field id="useradd_username" placeholder="Username"></md-filled-text-field><br><br>
+            <md-filled-text-field id="useradd_passwd1" placeholder="Password" type="password"></md-filled-text-field><br><br>
+            <md-filled-text-field id="useradd_passwd2" placeholder="Repeat Password" type="password"></md-filled-text-field>
+        </form>
+        <div slot="actions">
+            <md-text-button form="useradd_dialog_form">Close</md-text-button>
+            <md-filled-button id="useradd_dialog_submit">Add</md-filled-button>
         </div>
     </md-dialog>
 
@@ -215,6 +256,86 @@
     </script>
     
     <script>
+        document.getElementById("msg_close_btn").addEventListener("click", function() {
+            document.getElementById("success_msg_container").style.bottom = "-100%";
+        });
+
+        function showSuccessMSG(msg) {
+            document.getElementById("success_msg").innerHTML = msg;
+            document.getElementById("success_msg_container").style.bottom = "2%";
+        }
+
+        document.getElementById("useradd_btn").addEventListener("click", function() {
+            document.getElementById("useradd_dialog").setAttribute("open", "");
+        });
+
+        document.getElementById("useradd_dialog_submit").addEventListener("click", function() {
+            document.getElementById("useradd_dialog").removeAttribute("open");
+
+            const username = document.getElementById("useradd_username").value;
+            const passwd1 = document.getElementById("useradd_passwd1").value;
+            const passwd2 = document.getElementById("useradd_passwd2").value;
+
+            fetch("/api/users/add.php", {
+                method: "POST",
+                body: JSON.stringify({
+                    username: username,
+                    passwd1: passwd1,
+                    passwd2: passwd2
+                })
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status == 200) {
+                        const user_list = document.getElementById("user_list");
+
+                        const item = document.createElement("md-list-item");
+                        item.id = data.id;
+
+                        const headline = document.createElement("div");
+                        headline.setAttribute("slot", "headline");
+                        headline.id = "username_" + data.data.id;
+                        headline.textContent = username;
+
+                        const edit_button = document.createElement("md-fab");
+                        edit_button.setAttribute("slot", "end");
+                        edit_button.setAttribute("size", "small");
+                        edit_button.setAttribute("onclick", "edit_user(" + data.data.id + ")");
+
+                        const edit_button_icon = document.createElement("md-icon");
+                        edit_button_icon.setAttribute("slot", "icon");
+                        edit_button_icon.textContent = "edit";
+
+                        const delete_button = document.createElement("md-fab");
+                        delete_button.setAttribute("slot", "end");
+                        delete_button.setAttribute("size", "small");
+                        delete_button.setAttribute("onclick", "delete_user(" + data.data.id + ")");
+
+                        const delete_button_icon = document.createElement("md-icon");
+                        delete_button_icon.setAttribute("slot", "icon");
+                        delete_button_icon.textContent = "delete";
+
+                        edit_button.append(edit_button_icon);
+                        delete_button.append(delete_button_icon);
+
+                        item.append(headline);
+                        item.append(edit_button);
+                        item.append(delete_button);
+
+                        user_list.appendChild(item);
+
+                        showSuccessMSG("User successfully created!");
+                    }else{
+                        document.getElementById("error_text").innerHTML = "API Call for useradd failed: " + data.error_text;
+                        document.getElementById("error_dialog").setAttribute("open", "");
+                    }
+                })
+                .catch(error => {
+                    document.getElementById("error_text").innerHTML = "API Call for useradd failed: " + error;
+                    document.getElementById("error_dialog").setAttribute("open", "");
+                })
+        });
+
         function edit_user(id) {
             document.getElementById("edit_dialog_user_id").innerHTML = id;
             document.getElementById("edit_dialog_username").value = document.getElementById("username_" + id).innerHTML;
@@ -252,6 +373,35 @@
                     document.getElementById("edit_dialog_error").innerHTML = "The API Request failed: " + error;
                 })
             });
+        }
+
+        function delete_user(id) {
+            document.getElementById("delete_dialog").setAttribute("open", "");
+
+            document.getElementById("user_delete_button").onclick =  function() {
+                document.getElementById("delete_dialog").removeAttribute("open");
+
+                fetch("/api/users/delete.php", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        id: id
+                    })
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.status == 200) {
+                            document.getElementById(id).remove();
+                            showSuccessMSG("User was successfully deleted!");
+                        }else{
+                            document.getElementById("error_text").innerHTML = "API call for userdelete failed: " + data.error_text;
+                            document.getElementById("error_dialog").setAttribute("open", "");
+                        }
+                    })
+                    .catch(error => {
+                        document.getElementById("error_text").innerHTML = "API call for userdelete failed: " + error;
+                        document.getElementById("error_dialog").setAttribute("open", "");
+                    })
+            };
         }
     </script>
 </body>
