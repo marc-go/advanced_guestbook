@@ -1,0 +1,6 @@
+FallbackResource /index.php
+CGIPassAuth On
+
+<Files "composer.json">
+    Require all denied
+</Files>

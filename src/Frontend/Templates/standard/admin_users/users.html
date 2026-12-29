@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>%appname% - Admin Panel - Users</title>
+
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <script type="importmap">
+        {
+            "imports": {
+                "@material/web/": "https://esm.run/@material/web/"
+            }
+        }
+    </script>
+    <script type="module">
+        import '@material/web/all.js';
+        import { styles as typescaleStyles } from '@material/web/typography/md-typescale-styles.js';
+
+        document.adoptedStyleSheets.push(typescaleStyles.styleSheet);
+    </script>
+    <style>
+        :root {
+            --md-sys-color-primary: rgb(58, 58, 255);
+            --active-menu-point-color: rgb(116, 148, 250);
+            --md-sys-color-surface-container: rgb(223, 228, 255);
+        }
+
+        body {
+            margin: 0;
+        }
+
+        .layout {
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            flex: 0 0 280px;
+            width: 280px;
+            overflow: hidden;
+            background: var(--md-sys-color-surface-container);
+            border-right: 1px solid var(--md-sys-color-outline-variant);
+            transition: flex-basis .2s ease, width .2s ease;
+            padding: 10px;
+            overflow-y: auto;
+        }
+
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px;
+            white-space: nowrap;
+        }
+
+        .sidebar md-list {
+            background: transparent;
+        }
+
+        md-list-item.active {
+            background-color: var(--active-menu-point-color);
+            border-radius: 28px;
+            margin-bottom: 10px;
+        }
+
+        md-list-item {
+            border-radius: 28px;
+            margin-bottom: 10px;
+        }
+
+        .sidebar.collapsed {
+            flex-basis: 58px;
+            width: 58x;
+        }
+
+        .sidebar.collapsed .title,
+        .sidebar.collapsed .label {
+            display: none;
+        }
+
+        .content {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+        }
+
+        @media (max-width: 720px) {
+            body {
+                overflow-x: hidden;
+            }
+        }
+
+        #user_delete_button {
+            --md-sys-color-primary: #e30;
+        }
+
+        .msg {
+            position: fixed;
+            z-index: 9999;
+            display: flex;
+            bottom: -100%;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            align-items: center;
+            justify-content: center;
+            background-color: var(--md-sys-color-surface-container);
+            padding: 5px;
+            border-radius: 10pt;
+            transition: all 0.3s ease-in-out;
+        }
+
+        .msg > md-icon {
+            margin-right: 5px;
+            color: var(--active-menu-point-color);
+        }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <md-icon-button id="toggle">
+                    <md-icon>menu</md-icon>
+                </md-icon-button>
+                <span class="md-typescale-body-large title">%appname%</span>
+                <md-icon-button id="logout" style="margin-left: 100px;">
+                    <md-icon>logout</md-icon>
+                </md-icon-button>
+            </div>
+
+            <md-list>
+                <md-list-item type="link" href="/admin/overview/">
+                    <md-icon slot="start">dashboard</md-icon>
+                    <span class="label">Overview</span>
+                </md-list-item>
+                <md-list-item type="link" href="/admin/entries/">
+                    <md-icon slot="start">book</md-icon>
+                    <span class="label">Entries</span>
+                </md-list-item>
+                <md-list-item type="link" href="/admin/users/" class="active">
+                    <md-icon slot="start">manage_accounts</md-icon>
+                    <span class="label">Users</span>
+                </md-list-item>
+                <md-list-item type="link" href="/admin/settings/">
+                    <md-icon slot="start">settings</md-icon>
+                    <span class="label">Settings</span>
+                </md-list-item>
+            </md-list>
+        </aside>
+
+        <main class="content">
+            <h1 class="md-typescale-display-large">%appname%</h1>
+            <h3 class="md-typescale-display-medium">Users</h3>
+            <md-filled-tonal-button id="useradd_btn">Add User</md-filled-tonal-button><br><br>
+            <md-list id="user_list">
+                %users%
+            </md-list><br><br><br>
+
+            <h3 class="md-typescale-display-medium">Your API Keys</h3>
+            <md-filled-tonal-button id="api_key_add_btn">Generate Key</md-filled-tonal-button><br><br>
+
+            <md-list id="api_key_list">
+                %keys%
+            </md-list>
+        </main>
+
+        <div class="msg" id="success_msg_container">
+            <md-icon>check</md-icon>
+            <p id="success_msg" class="md-typescale-body-large">Success! To apply some settings, you need reload the page.</p>
+            <md-text-button id="msg_close_btn">Close</md-text-button>
+        </div>
+    </div>
+
+
+    <md-dialog id="error_dialog">
+        <div slot="headline">Error</div>
+        <form slot="content" id="error_text" method="dialog">
+
+        </form>
+        <div slot="actions">
+            <md-text-button form="error_text">Close</md-text-button>
+        </div>
+    </md-dialog>
+
+    <md-dialog id="delete_dialog">
+        <div slot="headline">Are you sure?</div>
+        <form slot="content" id="delete_dialog_form" method="dialog">
+            You can not undo this action.
+        </form>
+        <div slot="actions">
+            <md-text-button form="delete_dialog_form">Close</md-text-button>
+            <md-filled-button id="user_delete_button">Delete</md-filled-button>
+        </div>
+    </md-dialog>
+
+    <md-dialog id="useradd_dialog">
+        <div slot="headline">Add User</div>
+        <form slot="content" id="useradd_dialog_form" method="dialog">
+            <md-filled-text-field id="useradd_username" placeholder="Username"></md-filled-text-field><br><br>
+            <md-filled-text-field id="useradd_passwd1" placeholder="Password" type="password"></md-filled-text-field><br><br>
+            <md-filled-text-field id="useradd_passwd2" placeholder="Repeat Password" type="password"></md-filled-text-field>
+        </form>
+        <div slot="actions">
+            <md-text-button form="useradd_dialog_form">Close</md-text-button>
+            <md-filled-button id="useradd_dialog_submit">Add</md-filled-button>
+        </div>
+    </md-dialog>
+
+    <md-dialog id="edit_dialog">
+        <div slot="headline">Edit User</div>
+        <form slot="content" id="edit_dialog_form" method="dialog">
+            <span id="edit_dialog_error"></span><br>
+            <md-filled-text-field id="edit_dialog_username" placeholder="Username"></md-filled-text-field><br><br>
+            <span>If you don't want to change the password,<br> you can leave these fields empty.</span><br><br>
+            <md-filled-text-field id="edit_dialog_password1" placeholder="New Password" type="password" value="" autocomplete="off"></md-filled-text-field><br><br>
+            <md-filled-text-field id="edit_dialog_password2" placeholder="Repeat Password" type="password" value="" autocomplete="off"></md-filled-text-field>
+            <span id="edit_dialog_user_id" style="display: none;"></span>
+        </form>
+        <div slot="actions">
+            <md-text-button form="edit_dialog_form">Close</md-text-button>
+            <md-filled-button id="edit_dialog_submit">Save</md-filled-button>
+        </div>
+    </md-dialog>
+
+    <md-dialog id="new_api_key_dialog">
+        <div slot="headline">New API Key</div>
+        <form slot="content" id="new_api_key_dialog_form" method="dialog">
+            Your new API is: <br> <span id="new_api_key_dialog_key"></span>
+        </form>
+        <div slot="actions">
+            <md-text-button form="new_api_key_dialog_form">Close</md-text-button>
+        </div>
+    </md-dialog>
+
+
+    <script type="module">
+        const sidebar = document.getElementById('sidebar');
+        const items = sidebar.querySelectorAll('md-list-item');
+
+        const mq = window.matchMedia('(max-width: 720px)');
+
+        const applyBreakpoint = () => {
+            sidebar.classList.toggle('collapsed', mq.matches);
+        };
+
+        applyBreakpoint();
+        mq.addEventListener('change', applyBreakpoint);
+
+        document.getElementById('toggle').addEventListener('click', () => {
+            sidebar.classList.toggle('collapsed');
+        });
+
+        items.forEach(item => {
+            item.addEventListener('click', () => {
+                items.forEach(i => i.classList.remove('active'));
+                item.classList.add('active');
+            });
+        });
+
+        document.getElementById("logout").addEventListener("click", async function() {
+            try {
+                await fetch("/api/auth", {
+                    method: "DELETE"
+                })
+            } catch (err) {
+                console.error("Logout error: " + err);
+                return;
+            }
+            window.location.reload();
+        });
+    </script>
+    
+    <script>
+        document.getElementById("msg_close_btn").addEventListener("click", function() {
+            document.getElementById("success_msg_container").style.bottom = "-100%";
+        });
+
+        function showSuccessMSG(msg) {
+            document.getElementById("success_msg").innerHTML = msg;
+            document.getElementById("success_msg_container").style.bottom = "2%";
+        }
+
+        document.getElementById("useradd_btn").addEventListener("click", function() {
+            document.getElementById("useradd_dialog").setAttribute("open", "");
+        });
+
+        document.getElementById("useradd_dialog_submit").addEventListener("click", function() {
+            document.getElementById("useradd_dialog").removeAttribute("open");
+
+            const username = document.getElementById("useradd_username").value;
+            const passwd1 = document.getElementById("useradd_passwd1").value;
+            const passwd2 = document.getElementById("useradd_passwd2").value;
+
+            fetch("/api/user", {
+                method: "POST",
+                body: JSON.stringify({
+                    username: username,
+                    passwd1: passwd1,
+                    passwd2: passwd2
+                })
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status == 200) {
+                        const user_list = document.getElementById("user_list");
+
+                        const item = document.createElement("md-list-item");
+                        item.id = data.id;
+
+                        const headline = document.createElement("div");
+                        headline.setAttribute("slot", "headline");
+                        headline.id = "username_" + data.data.id;
+                        headline.textContent = username;
+
+                        const edit_button = document.createElement("md-fab");
+                        edit_button.setAttribute("slot", "end");
+                        edit_button.setAttribute("size", "small");
+                        edit_button.setAttribute("onclick", "edit_user(" + data.data.id + ")");
+
+                        const edit_button_icon = document.createElement("md-icon");
+                        edit_button_icon.setAttribute("slot", "icon");
+                        edit_button_icon.textContent = "edit";
+
+                        const delete_button = document.createElement("md-fab");
+                        delete_button.setAttribute("slot", "end");
+                        delete_button.setAttribute("size", "small");
+                        delete_button.setAttribute("onclick", "delete_user(" + data.data.id + ")");
+
+                        const delete_button_icon = document.createElement("md-icon");
+                        delete_button_icon.setAttribute("slot", "icon");
+                        delete_button_icon.textContent = "delete";
+
+                        edit_button.append(edit_button_icon);
+                        delete_button.append(delete_button_icon);
+
+                        item.append(headline);
+                        item.append(edit_button);
+                        item.append(delete_button);
+
+                        user_list.appendChild(item);
+
+                        showSuccessMSG("User successfully created!");
+                    }else{
+                        document.getElementById("error_text").innerHTML = "API Call for useradd failed: " + data.error_text;
+                        document.getElementById("error_dialog").setAttribute("open", "");
+                    }
+                })
+                .catch(error => {
+                    document.getElementById("error_text").innerHTML = "API Call for useradd failed: " + error;
+                    document.getElementById("error_dialog").setAttribute("open", "");
+                })
+        });
+
+        function edit_user(id) {
+            document.getElementById("edit_dialog_user_id").innerHTML = id;
+            document.getElementById("edit_dialog_username").value = document.getElementById("username_" + id).innerHTML;
+            document.getElementById("edit_dialog").setAttribute("open", "");
+
+            document.getElementById("edit_dialog_submit").addEventListener("click", function () {
+                const id = Number(document.getElementById("edit_dialog_user_id").innerHTML);
+                const username = document.getElementById("edit_dialog_username").value;
+                const password1 = document.getElementById("edit_dialog_password1").value;
+                const password2 = document.getElementById("edit_dialog_password2").value;
+
+                var body = {
+                    username: username
+                };
+
+                if (password1 !== "" && password2 !== "") {
+                    if (password1 !== password2) {
+                        document.getElementById("edit_dialog_error").innerHTML = "The passwords doesn't match.<br><br>";
+                    }else{
+                        body["password1"] = password1;
+                        body["password2"] = password2;
+                    }
+                }
+
+                fetch("/api/user/" + id, {
+                    method: "PATCH",
+                    body: JSON.stringify(body)
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status == 200) {
+                        document.getElementById("edit_dialog").removeAttribute("open");
+                        document.getElementById("username_" + id).innerHTML = username;
+
+                        showSuccessMSG("User successfully updated");
+                    }else{
+                        document.getElementById("edit_dialog_error").innerHTML = "The API returned an error: " + data.error;
+                    }
+                })
+                .catch(error => {
+                    document.getElementById("edit_dialog_error").innerHTML = "The API Request failed: " + error;
+                })
+            });
+        }
+
+        function delete_user(id) {
+            document.getElementById("delete_dialog").setAttribute("open", "");
+
+            document.getElementById("user_delete_button").onclick =  function() {
+                document.getElementById("delete_dialog").removeAttribute("open");
+
+                fetch("/api/user/" + id, {
+                    method: "DELETE",
+                    body: JSON.stringify({
+                        id: id
+                    })
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.status == 200) {
+                            document.getElementById(id).remove();
+                            showSuccessMSG("User was successfully deleted!");
+                        }else{
+                            document.getElementById("error_text").innerHTML = "API call for userdelete failed: " + data.error_text;
+                            document.getElementById("error_dialog").setAttribute("open", "");
+                        }
+                    })
+                    .catch(error => {
+                        document.getElementById("error_text").innerHTML = "API call for userdelete failed: " + error;
+                        document.getElementById("error_dialog").setAttribute("open", "");
+                    })
+            };
+        }
+
+        document.getElementById("api_key_add_btn").addEventListener("click", function() {
+            fetch("/api/key", {
+                method: "POST"
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status == 200) {
+                        document.getElementById("new_api_key_dialog_key").innerHTML = data.data.key;
+                        document.getElementById("new_api_key_dialog").setAttribute("open", "");
+
+                        if (document.getElementById("api_key_list_empty")) {
+                            document.getElementById("api_key_list_empty").remove();
+                        }
+
+                        const item = document.createElement("md-list-item");
+                        item.id = "key_" + data.data.id;
+
+                        const headline = document.createElement("div");
+                        headline.setAttribute("slot", "headline");
+                        headline.textContent = data.data.key;
+
+                        const del_btn = document.createElement("md-fab");
+                        del_btn.setAttribute("slot", "end");
+                        del_btn.setAttribute("size", "small");
+                        del_btn.setAttribute("onclick", "delete_key(" + data.data.id + ")");
+
+                        const del_btn_icon = document.createElement("md-icon");
+                        del_btn_icon.setAttribute("slot", "icon");
+                        del_btn_icon.textContent = "delete";
+
+                        del_btn.append(del_btn_icon);
+                        item.append(headline);
+                        item.append(del_btn);
+
+                        document.getElementById("api_key_list").appendChild(item);
+                    }else{
+                        document.getElementById("error_text").innerHTML = "API Key creation failed: " + data.error_text;
+                        document.getElementById("error_dialog").setAttribute("open", "");
+                    }
+                })
+                .catch(error => {
+                    document.getElementById("error_text").innerHTML = "API Key creation faild: " + error;
+                    document.getElementById("error_dialog").setAttribute("open", "");
+                })
+        });
+
+        function delete_key(id) {
+            fetch("/api/key/" + id, {
+                method: "DELETE",
+                body: JSON.stringify({
+                    id: id
+                })
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status == 200) {
+                        showSuccessMSG("API Key deleted!");
+
+                        document.getElementById("key_" + id).remove();
+
+                        console.log(document.getElementById("api_key_list").querySelectorAll("md-list-item"));
+
+                        if (document.getElementById("api_key_list").querySelectorAll("md-list-item") == 0) {
+                            const text = document.createElement("p");
+                            text.id = "api_key_list_empty";
+                            text.className = "md-typescale-body-large";
+                            text.innerHTML = "You don't have any api keys.";
+
+                            document.getElementById("api_key_list").appendChild(text);
+                        }
+                    }else{
+                        document.getElementById("error_text").innerHTML = "Cannot delete API Key: " + data.error_text;
+                        document.getElementById("error_dialog").setAttribute("open", "");
+                    }
+                })
+                .catch(error => {
+                    document.getElementById("error_text").innerHTML = "Cannot delete API Key: " + error;
+                    document.getElementById("error_dialog").setAttribute("open", "");
+                })
+        }
+    </script>
+</body>
+</html>

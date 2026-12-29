@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script>
+        async function loadPage(url) {
+            try {
+                const response = await fetch(url);
+                const doc = new DOMParser().parseFromString(await response.text(), "text/html");
+                const content = doc.querySelector("main");
+
+                if (!content) throw new Error("Kein <main> gefunden");
+
+                document.querySelector("main").replaceWith(content);
+                document.title = doc.title;
+            } catch (e) {
+                location.href = url;
+            }
+        }
+
+        document.addEventListener("click", (event) => {
+            const link = event.target.closest("a[href]");
+
+            if (!link || link.origin !== location.origin || link.target || link.hasAttribute("download")
+                || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+                return;
+            }
+
+            event.preventDefault();
+            history.pushState({}, "", link.href);
+            loadPage(link.href);
+        });
+
+        window.addEventListener("popstate", () => loadPage(location.href));
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <script type="importmap">
+        {
+            "imports": {
+                "@material/web/": "https://esm.run/@material/web/"
+            }
+        }
+    </script>
+    <script type="module">
+        import '@material/web/all.js';
+        import {styles as typescaleStyles} from '@material/web/typography/md-typescale-styles.js';
+
+        document.adoptedStyleSheets.push(typescaleStyles.styleSheet);
+    </script>
+
+    <title>404</title>
+
+    <style>
+        :root {
+            --md-sys-color-primary: rgb(92 114 255 / 0.5);
+            --md-sys-typescale-display-large-size: 15rem;
+            --md-sys-typescale-display-medium-size: 2rem;
+        }
+
+        .flex-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .content {
+            text-align: center;
+        }
+
+        h1 {
+            color: rgb(92 114 255 / 0.5);
+            margin-bottom: 100px;
+        }
+
+        h3 {
+            text-align: center;
+            color: rgb(92 114 255 / 0.5);     
+            margin-top: 0px;
+        }
+
+        md-filled-tonal-button {
+            --md-sys-color-secondary-container: rgb(92 114 255 / 0.5);
+            --md-sys-color-on-secondary-container: #0022ff;
+        }
+    </style>
+</head>
+<body>
+    <div class="flex-container">
+        <div class="content">
+            <h1 class="md-typescale-display-large"><b>404</b></h1>
+            <h3 class="md-typescale-display-medium"><b>Not Found</b></h3>
+            <a href="/">
+                <md-filled-tonal-button>Home</md-filled-tonal-button>
+            </a>
+        </div>
+    </div>
+</body>
+</html>
