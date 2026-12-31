@@ -10,11 +10,52 @@ class Database {
     private $db;
     private $core;
 
+    public $ok;
+
     function __construct() {
         $core = new Core();
         
         $this->core = $core;
         $this->conf = $core->getConfig();
+
+        // Init DB Connection
+        $config = $this->conf;
+        $db_name = $config["DB_FILE"];
+        $db_path = APP_PATH . $db_name;
+
+        if (!is_file($db_path)) {
+            $error_payload = [
+                "error" => "database_not_found",
+                "error_text" => "The Database was not found."
+            ];
+
+            $this->ok = false;
+
+            $this->core->lastError = $error_payload;
+
+            $this->core->answer(500, $error_payload, true);
+            return;
+        }
+
+        if (!is_writeable($db_path)) {
+            $error_payload = [
+                "error" => "database_not_writeable",
+                "error_text" => "The Database is not writeable."
+            ];
+
+            $this->ok = false;
+
+            $this->core->lastError = $error_payload;
+
+            $this->core->answer(500, $error_payload, true);
+            return;
+        }
+
+        $db = new PDO("sqlite:" . $db_path);
+        $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+
+        $this->ok = true;
+        $this->db = $db;
     }
 
     function getAll($table) {
@@ -61,42 +102,7 @@ class Database {
     }
 
     function dbCommand($command, $expectResult, $stmtArgsRequired = false, $stmtArgs = []) {
-        if (isset($this->db)) {
-            $db = $this->db;
-        }else{
-            $config = $this->conf;
-            $db_name = $config["DB_FILE"];
-            $db_path = APP_PATH . $db_name;
-
-            if (!is_file($db_path)) {
-                $error_payload = [
-                    "error" => "database_not_found",
-                    "error_text" => "The Database was not found."
-                ];
-
-                $this->core->lastError = $error_payload;
-
-                $this->core->answer(500, $error_payload, true);
-                return;
-            }
-
-            if (!is_writeable($db_path)) {
-                $error_payload = [
-                    "error" => "database_not_writeable",
-                    "error_text" => "The Database is not writeable."
-                ];
-
-                $this->core->lastError = $error_payload;
-
-                $this->core->answer(500, $error_payload, true);
-                return;
-            }
-
-            $db = new PDO("sqlite:" . $db_path);
-            $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-
-            $this->db = $db;
-        }
+        $db = $this->db;
 
         try {
             $stmt = $db->prepare($command);

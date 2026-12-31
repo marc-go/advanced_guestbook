@@ -9,6 +9,10 @@ class GetHandler {
         $api = new Core();
         $db = new Database();
 
+        if (!$db->ok) {
+            return;
+        }
+
         if (isset($path[3]) && $path[3] !== "") {
             $setting_name = $path[3];
 

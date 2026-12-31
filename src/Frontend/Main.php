@@ -1,6 +1,8 @@
 <?php
 namespace GB\Frontend;
 
+use GB\Frontend\HTMLLoader;
+
 class Main {
     function __construct($debug) {
         // Debug
@@ -21,15 +23,14 @@ class Main {
         define("TEMPLATE_PATH", FRONTEND_PATH . "Templates/");
         define("TEMPLATE_CONF", TEMPLATE_PATH . "templates.json");
         
-        // Check Database and show setup if database not exists
-        if (!file_exists(APP_DIR . "database.db")) {
+        // Check .env and show setup if database not exists
+        if (!file_exists(APP_DIR . ".env")) {
             $this->initSetup();
         }
     }
 
     function initSetup() {
-        // Load and init the HTML Loader
-        require "html_loader.php";
+        // Init the HTML Loader
         $html = new HTMLLoader();
 
         // Set template to Setup an show it
